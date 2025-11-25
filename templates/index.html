@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đề tài 1: Bộ lọc ảnh</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #f0f4ff, #d9e4ff);
+      margin: 0;
+      padding: 40px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      color: #2b2d42;
+      font-size: 2.2rem;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    p {
+      color: #555;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    form {
+      background: #fff;
+      padding: 25px 35px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input[type="file"],
+    select {
+      padding: 10px 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    button {
+      background-color: #4f46e5;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    button:hover {
+      background-color: #3730a3;
+      transform: scale(1.03);
+    }
+
+    #image-container {
+      display: none;
+      justify-content: center;
+      gap: 30px;
+      flex-wrap: wrap;
+      margin-top: 25px;
+      width: 100%;
+      max-width: 1000px;
+    }
+
+    .image-box {
+      flex: 1;
+      min-width: 300px;
+      text-align: center;
+    }
+
+    img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+      transition: transform 0.3s;
+    }
+
+    img:hover {
+      transform: scale(1.02);
+    }
+
+    #actions {
+      margin-top: 20px;
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    #download-btn {
+      background-color: #10b981;
+    }
+
+    #reset-btn {
+      background-color: #ef4444;
+    }
+
+    #download-btn:hover {
+      background-color: #059669;
+    }
+
+    #reset-btn:hover {
+      background-color: #dc2626;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Đề tài 1: Bộ lọc ảnh (Làm mịn & Phát hiện biên)</h1>
+
+  <form id="upload-form">
+    <input type="file" id="file-input" accept="image/*" required onchange="displayOriginalImage()">
+
+    <select id="processing-mode" name="processing-mode">
+      <optgroup label="Bộ lọc làm mịn">
+        <option value="mean_filter">Mean Filter (Lọc trung bình)</option>
+        <option value="gaussian_filter">Gaussian Filter (Lọc Gaussian)</option>
+        <option value="median_filter">Median Filter (Lọc trung vị)</option>
+      </optgroup>
+      <optgroup label="Bộ lọc phát hiện biên">
+        <option value="sobel_filter">Sobel Filter (Lọc Sobel)</option>
+        <option value="prewitt_filter">Prewitt Filter (Lọc Prewitt)</option>
+        <option value="laplacian_filter">Laplacian Filter (Lọc Laplacian)</option>
+      </optgroup>
+      <optgroup label="Tiện ích khác">
+        <option value="grayscale">Grayscale (Ảnh xám)</option>
+      </optgroup>
+    </select>
+    <button type="button" onclick="processImage()">⚙️ Xử lý ảnh</button>
+  </form>
+
+  <div id="image-container">
+    <div class="image-box">
+      <h2>Ảnh gốc</h2>
+      <img id="original-img" alt="Original Image">
+    </div>
+
+    <div class="image-box">
+      <h2>Ảnh sau xử lý</h2>
+      <img id="processed-img" alt="Processed Image">
+    </div>
+  </div>
+
+  <div id="actions" style="display: none;">
+    <button id="download-btn" onclick="downloadImage()">⬇️ Tải ảnh kết quả</button>
+    <button id="reset-btn" onclick="resetAll()">🧹 Làm mới</button>
+  </div>
+
+  <script>
+    let processedImageURL = null;
+
+    function displayOriginalImage() {
+      const fileInput = document.getElementById('file-input');
+      const originalImg = document.getElementById('original-img');
+      const originalFile = fileInput.files[0];
+      if (originalFile) {
+        originalImg.src = URL.createObjectURL(originalFile);
+        document.getElementById('image-container').style.display = 'flex';
+      }
+    }
+
+    async function processImage() {
+      const fileInput = document.getElementById('file-input');
+      const mode = document.getElementById('processing-mode').value;
+      const processedImg = document.getElementById('processed-img');
+      const actions = document.getElementById('actions');
+
+      if (!fileInput.files.length) {
+        alert("Vui lòng chọn ảnh trước!");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      // Reset ảnh cũ và ẩn nút download trước khi bắt đầu
+      processedImg.src = '';
+      actions.style.display = 'none';
+
+      try {
+        const response = await fetch(`/process-image/?processing_mode=${mode}`, {
+          method: 'POST',
+          body: formData
+        });
+
+        if (!response.ok) throw new Error("Lỗi xử lý ảnh từ server");
+
+        const blob = await response.blob();
+        processedImageURL = URL.createObjectURL(blob);
+        processedImg.src = processedImageURL;
+
+        // Khi ảnh tải xong thì hiện nút download
+        processedImg.onload = () => {
+          actions.style.display = 'flex';
+        };
+      } catch (error) {
+        alert(error.message);
+      }
+    }
+
+    function downloadImage() {
+      if (!processedImageURL) return;
+      const link = document.createElement('a');
+      link.href = processedImageURL;
+      link.download = 'processed_image.png';
+      link.click();
+    }
+
+    function resetAll() {
+      document.getElementById('upload-form').reset();
+      document.getElementById('image-container').style.display = 'none';
+      document.getElementById('actions').style.display = 'none';
+      document.getElementById('original-img').src = '';
+      document.getElementById('processed-img').src = '';
+    }
+  </script>
+</body>
+</html>
